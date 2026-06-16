@@ -1,0 +1,36 @@
+{
+  "name": "childcare-frontend-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "托育早教照护系统前端 Monorepo - 教师端/园长端/家长端",
+  "packageManager": "pnpm@8.15.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:teacher": "pnpm --filter @childcare/teacher-admin dev",
+    "dev:principal": "pnpm --filter @childcare/principal-admin dev",
+    "dev:parent": "pnpm --filter @childcare/parent-app dev",
+    "dev:all": "pnpm run dev:teacher & pnpm run dev:principal & pnpm run dev:parent",
+    "build:shared": "pnpm --filter @childcare/shared-ui build",
+    "build:teacher": "pnpm --filter @childcare/teacher-admin build",
+    "build:principal": "pnpm --filter @childcare/principal-admin build",
+    "build:parent": "pnpm --filter @childcare/parent-app build",
+    "build:all": "pnpm run build:shared && pnpm run build:teacher && pnpm run build:principal && pnpm run build:parent",
+    "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\"",
+    "typecheck": "pnpm -r --parallel exec tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "@typescript-eslint/parser": "^6.19.0",
+    "eslint": "^8.56.0",
+    "eslint-plugin-react": "^7.33.2",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "prettier": "^3.2.4",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}

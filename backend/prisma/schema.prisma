@@ -1,0 +1,394 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Kindergarten {
+  id          String   @id @default(uuid())
+  name        String
+  address     String?
+  contact     String?
+  phone       String?
+  logo        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  classes     Class[]
+}
+
+model Class {
+  id              String           @id @default(uuid())
+  name            String
+  grade           String?
+  capacity        Int?             @default(30)
+  kindergartenId  String
+  kindergarten    Kindergarten     @relation(fields: [kindergartenId], references: [id])
+  children        Child[]
+  teacherClasses  TeacherClass[]
+  announcements   Announcement[]
+  albumMedia      AlbumMedia[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model User {
+  id            String     @id @default(uuid())
+  username      String     @unique
+  passwordHash  String
+  role          Role       @default(PARENT)
+  phone         String?
+  email         String?
+  avatar        String?
+  active        Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  teacher       Teacher?
+  parent        Parent?
+}
+
+enum Role {
+  PRINCIPAL
+  TEACHER
+  PARENT
+}
+
+model Teacher {
+  id           String          @id @default(uuid())
+  userId       String          @unique
+  user         User            @relation(fields: [userId], references: [id])
+  employeeNo   String?
+  subject      String?
+  teacherClasses TeacherClass[]
+  careRecords  CareRecord[]
+  healthChecks HealthCheck[]
+  incidents    HealthIncident[] @relation("IncidentReporter")
+  albumMedia   AlbumMedia[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model TeacherClass {
+  id        String   @id @default(uuid())
+  teacherId String
+  classId   String
+  teacher   Teacher  @relation(fields: [teacherId], references: [id])
+  class     Class    @relation(fields: [classId], references: [id])
+  isHead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  @@unique([teacherId, classId])
+}
+
+model Parent {
+  id               String            @id @default(uuid())
+  userId           String            @unique
+  user             User              @relation(fields: [userId], references: [id])
+  phone            String
+  guardianChildren GuardianChild[]
+  leaveRequests    LeaveRequest[]
+  pickupAuths      PickupAuth[]
+  mediaVisibility  MediaVisibility[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model Child {
+  id                String             @id @default(uuid())
+  name              String
+  birth             DateTime?
+  gender            String?
+  avatar            String?
+  inviteCode        String             @unique
+  classId           String?
+  class             Class?             @relation(fields: [classId], references: [id])
+  guardianChildren  GuardianChild[]
+  allergens         Allergen[]
+  medicationNotes   MedicationNote[]
+  emergencyContacts EmergencyContact[]
+  careRecords       CareRecord[]
+  healthChecks      HealthCheck[]
+  medicationOrders  MedicationOrder[]
+  incidents         HealthIncident[]
+  growthRecords     GrowthRecord[]
+  leaveRequests     LeaveRequest[]
+  pickupAuths       PickupAuth[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  deletedAt         DateTime?
+}
+
+model GuardianChild {
+  id         String   @id @default(uuid())
+  childId    String
+  parentId   String
+  relation   String   // 父亲/母亲/祖父/祖母等
+  isPrimary  Boolean  @default(false)
+  child      Child    @relation(fields: [childId], references: [id])
+  parent     Parent   @relation(fields: [parentId], references: [id])
+  createdAt  DateTime @default(now())
+  @@unique([childId, parentId])
+}
+
+model Allergen {
+  id         String   @id @default(uuid())
+  childId    String
+  name       String
+  severity   String   // mild/moderate/severe
+  note       String?
+  child      Child    @relation(fields: [childId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model MedicationNote {
+  id         String   @id @default(uuid())
+  childId    String
+  drugName   String
+  dose       String
+  frequency  String
+  note       String?
+  child      Child    @relation(fields: [childId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model EmergencyContact {
+  id         String   @id @default(uuid())
+  childId    String
+  name       String
+  phone      String
+  relation   String
+  child      Child    @relation(fields: [childId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+model CareRecord {
+  id          String   @id @default(uuid())
+  childId     String
+  classId     String
+  teacherId   String
+  recordType  String   // meal/nap/toilet/water/emotion/temperature 可扩展
+  recordedAt  DateTime @default(now())
+  payload     Json     // 结构化 Schema 化 Payload
+  note        String?
+  attachments String[]
+  child       Child    @relation(fields: [childId], references: [id])
+  teacher     Teacher  @relation(fields: [teacherId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  @@index([childId, recordedAt])
+  @@index([classId, recordType, recordedAt])
+}
+
+model CareSchema {
+  id          String   @id @default(uuid())
+  typeName    String   @unique
+  label       String
+  description String?
+  fields      Json     // Zod Schema 定义
+  icon        String?
+  color       String?
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model HealthCheck {
+  id           String   @id @default(uuid())
+  childId      String
+  checkType    String   // morning/noon
+  checkedAt    DateTime @default(now())
+  temperature  Float
+  details      Json     // oralCavity/hands/skin/mental
+  abnormalFlag Boolean  @default(false)
+  abnormalItems String[]
+  recommendation String?
+  reporterId   String
+  child        Child    @relation(fields: [childId], references: [id])
+  reporter     Teacher  @relation(fields: [reporterId], references: [id])
+  createdAt    DateTime @default(now())
+
+  @@index([childId, checkedAt])
+}
+
+model MedicationOrder {
+  id           String   @id @default(uuid())
+  childId      String
+  drugName     String
+  dose         String
+  scheduledAt  DateTime
+  status       String   // pending/executed/cancelled
+  receipt      Json?    // MedicationReceipt
+  child        Child    @relation(fields: [childId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model HealthIncident {
+  id               String    @id @default(uuid())
+  childId          String
+  type             String    // allergy/fever/injury/other
+  severity         String    // low/medium/high/critical
+  description      String
+  reportedAt       DateTime  @default(now())
+  reporterId       String
+  notifiedParents  Boolean   @default(false)
+  handlingMeasures String
+  resolvedAt       DateTime?
+  status           String    // open/resolved
+  child            Child     @relation(fields: [childId], references: [id])
+  reporter         Teacher   @relation("IncidentReporter", fields: [reporterId], references: [id])
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model GrowthRecord {
+  id         String   @id @default(uuid())
+  childId    String
+  measuredAt DateTime @default(now())
+  heightCm   Float
+  weightKg   Float
+  headCm     Float?
+  bmi        Float?
+  child      Child    @relation(fields: [childId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@index([childId, measuredAt])
+}
+
+model HealthReminder {
+  id         String   @id @default(uuid())
+  childId    String
+  type       String   // allergy/medication/schedule
+  title      String
+  content    String?
+  scheduledAt DateTime
+  acknowledged Boolean @default(false)
+  acknowledgedAt DateTime?
+  createdAt  DateTime @default(now())
+}
+
+model Announcement {
+  id              String   @id @default(uuid())
+  title           String
+  content         String   @db.Text
+  scope           String   // kindergarten/class/specific
+  targetClassIds  String[]
+  targetParentIds String[]
+  publishedAt     DateTime @default(now())
+  publisherId     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model AlbumMedia {
+  id          String            @id @default(uuid())
+  type        String            // image/video
+  url         String
+  thumbnail   String?
+  classId     String
+  uploadedBy  String
+  tag         String?
+  description String?
+  visibility  Json             // { scope, authorizedParentIds }
+  createdAt   DateTime          @default(now())
+  class       Class             @relation(fields: [classId], references: [id])
+  uploader    Teacher           @relation(fields: [uploadedBy], references: [id])
+  mediaVisibility MediaVisibility[]
+  deletedAt   DateTime?
+
+  @@index([classId, createdAt])
+}
+
+model MediaVisibility {
+  id        String   @id @default(uuid())
+  mediaId   String
+  parentId  String
+  media     AlbumMedia @relation(fields: [mediaId], references: [id])
+  parent    Parent     @relation(fields: [parentId], references: [id])
+  createdAt DateTime   @default(now())
+  @@unique([mediaId, parentId])
+}
+
+model LeaveRequest {
+  id                String   @id @default(uuid())
+  childId           String
+  applicantParentId String
+  startDate         DateTime
+  endDate           DateTime
+  reason            String   @db.Text
+  status            String   // pending/approved/rejected
+  reviewerId        String?
+  reviewNote        String?
+  reviewedAt        DateTime?
+  child             Child    @relation(fields: [childId], references: [id])
+  applicant         Parent   @relation(fields: [applicantParentId], references: [id])
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model PickupAuth {
+  id               String   @id @default(uuid())
+  childId          String
+  parentId         String
+  authorizedPerson Json     // { name, phone, idNumber, relation, photo }
+  validFrom        DateTime
+  validTo          DateTime?
+  child            Child    @relation(fields: [childId], references: [id])
+  parent           Parent   @relation(fields: [parentId], references: [id])
+  createdAt        DateTime @default(now())
+}
+
+model Survey {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  questions   Json     // 问卷题目定义
+  published   Boolean  @default(false)
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  targetScope String   // kindergarten/class
+  classIds    String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SurveyResponse {
+  id        String   @id @default(uuid())
+  surveyId  String
+  parentId  String
+  answers   Json
+  submittedAt DateTime @default(now())
+  @@unique([surveyId, parentId])
+}
+
+model NotificationLog {
+  id           String   @id @default(uuid())
+  type         String   // daily_report/alert/announcement/reminder
+  title        String
+  content      String?
+  targetUserId String
+  targetParentIds String[]
+  sentAt       DateTime @default(now())
+  channel      String   // in_app/sms/push 占位
+  readAt       DateTime?
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String
+  action     String
+  resource   String
+  resourceId String?
+  detail     Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([resource, resourceId])
+}

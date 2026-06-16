@@ -1,0 +1,67 @@
+{
+  "name": "kindergarten-care-backend",
+  "version": "1.0.0",
+  "description": "托育早教照护管理系统 - Backend API Server (Express + TypeScript + Zod + JWT + RBAC)",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "ts-node-dev -r tsconfig-paths/register --respawn --transpile-only src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "start:prod": "NODE_ENV=production node dist/server.js",
+    "seed": "ts-node -r tsconfig-paths/register prisma/seed.ts",
+    "lint": "eslint \"src/**/*.ts\" --fix",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rimraf dist"
+  },
+  "keywords": [
+    "kindergarten",
+    "childcare",
+    "daycare",
+    "education",
+    "express",
+    "typescript",
+    "zod",
+    "jwt",
+    "rbac"
+  ],
+  "author": "KT-267 Team",
+  "license": "MIT",
+  "_moduleAliases": {
+    "@common": "src/common",
+    "@modules": "src/modules"
+  },
+  "dependencies": {
+    "@sentry/node": "^7.80.0",
+    "@sentry/tracing": "^7.80.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dayjs": "^1.11.10",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "module-alias": "^2.2.3",
+    "morgan": "^1.10.0",
+    "uuid": "^9.0.1",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.5",
+    "@types/morgan": "^1.9.9",
+    "@types/node": "^20.10.0",
+    "@types/uuid": "^9.0.7",
+    "rimraf": "^5.0.5",
+    "ts-node": "^10.9.1",
+    "ts-node-dev": "^2.0.0",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.3.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  }
+}
